@@ -1,0 +1,1558 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Runway Collector</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet" />
+    <style>
+:root {
+  --ink: #20150d;
+  --cream: #ffe5ad;
+  --sidebar: #171b25;
+  --sidebar-soft: #252c3b;
+  --gold: #ffd45a;
+  --green: #54c36b;
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  min-height: 100%;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 20% 10%, rgba(255,230,150,0.35), transparent 28%),
+    linear-gradient(135deg, #48b85b 0%, #69c85f 48%, #3f9f58 100%);
+  color: var(--ink);
+  font-family: "Baloo 2", system-ui, sans-serif;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.game-shell {
+  display: grid;
+  min-height: 100vh;
+  place-items: center;
+  padding: 16px;
+}
+.stage-card {
+  position: relative;
+  width: min(100vw - 24px, 720px);
+  aspect-ratio: 400 / 400;
+  border: 5px solid rgba(38,24,12,0.45);
+  border-radius: 18px;
+  overflow: hidden;
+  background: #70c85f;
+  box-shadow: 0 24px 60px rgba(24,18,8,0.38), inset 0 2px 0 rgba(255,255,255,0.55);
+}
+#game-container,
+#game-container canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+/* ── Menu Interface ── */
+.menu-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  background: radial-gradient(circle at 50% 30%, #4facfe 0%, #0066eb 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+.menu-overlay.hidden { display: none !important; }
+.menu-title {
+  font-size: 42px;
+  font-weight: 800;
+  color: #ffd45a;
+  margin: 0 0 24px 0;
+  text-shadow: 0 4px 0 #1a1000, 0 8px 24px rgba(0,0,0,0.3);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  text-align: center;
+}
+.menu-box {
+  background: #151a27;
+  border: 3px solid #ffd45a44;
+  border-radius: 16px;
+  padding: 24px;
+  width: min(360px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow: 0 12px 48px rgba(0,0,0,0.5);
+}
+.menu-btn {
+  background: #ffd45a;
+  color: #1a1000;
+  border: none;
+  border-radius: 10px;
+  padding: 10px 16px;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.1s, background 0.15s;
+  box-shadow: 0 4px 0 #c29d30;
+  text-transform: uppercase;
+}
+.menu-btn:hover { background: #ffe082; transform: translateY(-1px); }
+.menu-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #c29d30; }
+.menu-btn.secondary {
+  background: #252c3b;
+  color: #ffd45a;
+  box-shadow: 0 4px 0 #151a27;
+  border: 1px solid #3b4355;
+}
+.menu-btn.secondary:hover { background: #2e3650; }
+
+/* ── Info / Input Submenus ── */
+.submenu { display: none; flex-direction: column; gap: 14px; color: #fff; }
+.submenu.active { display: flex; }
+.submenu h3 { margin: 0; font-size: 18px; color: #ffd45a; text-transform: uppercase; text-align: center; }
+.instructions-text {
+  font-size: 13px;
+  line-height: 1.5;
+  color: #aab0c4;
+  max-height: 180px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+.instructions-text ul { margin: 6px 0; padding-left: 18px; }
+.instructions-text li { margin-bottom: 4px; }
+.code-input {
+  background: #0d1018;
+  border: 2px solid #2e3650;
+  border-radius: 8px;
+  color: #fff;
+  font-family: inherit;
+  font-size: 12px;
+  padding: 10px;
+  outline: none;
+  width: 100%;
+  resize: none;
+}
+.code-input:focus { border-color: #ffd45a88; }
+.error-msg { color: #ff5252; font-size: 12px; text-align: center; min-height: 16px; }
+
+/* ── Save Code Button UI Overlay ── */
+#save-code-trigger {
+  display: none;
+  position: absolute;
+  top: 8px;
+  left: 44px;
+  z-index: 20;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 8px;
+  background: #54c36b;
+  border: 1.5px solid rgba(255,255,255,0.2);
+  color: #0d1f12;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  text-transform: uppercase;
+  transition: background 0.15s, transform 0.1s;
+}
+#save-code-trigger.visible { display: flex; }
+#save-code-trigger:hover { background: #6fe087; }
+
+/* ── Admin lock button ── */
+#admin-lock {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 20;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: rgba(10,12,20,0.55);
+  border: 1.5px solid rgba(255,255,255,0.13);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  transition: background 0.15s;
+  user-select: none;
+}
+#admin-lock:hover { background: rgba(20,25,40,0.82); }
+
+/* ── Restart button ── */
+#restart-btn {
+  position: absolute;
+  bottom: 8px;
+  right: 8px;
+  z-index: 20;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: rgba(10,12,20,0.55);
+  border: 1.5px solid rgba(255,255,255,0.13);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  font-weight: 700;
+  color: #ffffff;
+  transition: background 0.15s;
+  user-select: none;
+}
+#restart-btn:hover { background: rgba(20,25,40,0.82); }
+
+/* ── Password overlay ── */
+#admin-pw-overlay {
+  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  background: rgba(8,10,18,0.72);
+  backdrop-filter: blur(3px);
+  align-items: center;
+  justify-content: center;
+}
+#admin-pw-overlay.visible { display: flex; }
+#admin-pw-box {
+  background: #151a27;
+  border: 2px solid #ffd45a44;
+  border-radius: 14px;
+  padding: 22px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 220px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.6);
+}
+#admin-pw-box label {
+  font-size: 13px;
+  font-weight: 700;
+  color: #ffd45a;
+  letter-spacing: 0.05em;
+}
+#admin-pw-input {
+  background: #0d1018;
+  border: 1.5px solid #2e3650;
+  border-radius: 8px;
+  color: #fff;
+  font-family: inherit;
+  font-size: 14px;
+  padding: 7px 10px;
+  outline: none;
+}
+#admin-pw-input:focus { border-color: #ffd45a88; }
+#admin-pw-error { color: #ff5252; font-size: 12px; min-height: 16px; }
+.admin-btn-row { display: flex; gap: 8px; }
+.admin-btn {
+  flex: 1;
+  padding: 7px 0;
+  border-radius: 8px;
+  border: none;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+.admin-btn:hover { opacity: 0.85; }
+.admin-btn.confirm { background: #ffd45a; color: #1a1000; }
+.admin-btn.cancel  { background: #252c3b; color: #aab0c4; }
+
+/* ── Admin panel ── */
+#admin-panel {
+  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  background: rgba(8,10,18,0.8);
+  backdrop-filter: blur(4px);
+  align-items: center;
+  justify-content: center;
+}
+#admin-panel.visible { display: flex; }
+#admin-panel-box {
+  background: #151a27;
+  border: 2px solid #ffd45a55;
+  border-radius: 16px;
+  padding: 20px 24px 24px;
+  width: min(340px, 90%);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  box-shadow: 0 12px 48px rgba(0,0,0,0.7);
+}
+#admin-panel-box h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 800;
+  color: #ffd45a;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.admin-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.admin-section label {
+  font-size: 11px;
+  font-weight: 700;
+  color: #7a8aaa;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+}
+.admin-row { display: flex; gap: 8px; }
+.admin-input {
+  flex: 1;
+  background: #0d1018;
+  border: 1.5px solid #2e3650;
+  border-radius: 8px;
+  color: #fff;
+  font-family: inherit;
+  font-size: 13px;
+  padding: 7px 10px;
+  outline: none;
+  min-width: 0;
+}
+.admin-input:focus { border-color: #ffd45a88; }
+select.admin-input { cursor: pointer; }
+.admin-action-btn {
+  padding: 7px 14px;
+  border-radius: 8px;
+  border: none;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: opacity 0.15s;
+}
+.admin-action-btn:hover { opacity: 0.85; }
+.admin-action-btn.gold  { background: #ffd45a; color: #1a1000; }
+.admin-action-btn.green { background: #54c36b; color: #0d1f12; }
+.admin-action-btn.red   { background: #ff5252; color: #fff; }
+#admin-close-btn {
+  align-self: flex-end;
+  background: #252c3b;
+  color: #aab0c4;
+  padding: 6px 18px;
+  border-radius: 8px;
+  border: none;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+#admin-close-btn:hover { background: #2e3650; }
+
+/* ── Mutation badge overlays ── */
+.mutation-badge {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 800;
+  padding: 1px 5px;
+  border-radius: 5px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+@media (max-width: 520px) {
+  body { overflow: auto; }
+  .game-shell { align-items: start; padding: 8px; }
+  .stage-card { width: 100%; min-height: 100svh; aspect-ratio: auto; border-width: 0; border-radius: 0; }
+  
+  #admin-lock, #restart-btn {
+    width: 36px;
+    height: 36px;
+    font-size: 16px;
+  }
+  #save-code-trigger {
+    left: 52px;
+    height: 36px;
+    font-size: 12px;
+  }
+  
+  .admin-btn, .admin-action-btn {
+    min-height: 44px;
+    padding: 12px 16px;
+    font-size: 14px;
+  }
+  
+  #admin-close-btn {
+    min-height: 44px;
+    padding: 12px 24px;
+    font-size: 14px;
+  }
+}
+    </style>
+  </head>
+  <body>
+    <main class="game-shell">
+      <section class="stage-card">
+        
+        <div class="menu-overlay" id="main-menu">
+          <h1 class="menu-title">Collect Ronians</h1>
+          
+          <div class="menu-box">
+            <div class="submenu active" id="sub-home">
+              <button class="menu-btn" id="btn-play">Play Now</button>
+              <button class="menu-btn secondary" id="btn-show-instructions">Instructions</button>
+              <button class="menu-btn secondary" id="btn-show-loadcode">Use Saved Code</button>
+            </div>
+
+            <div class="submenu" id="sub-instructions">
+              <h3>💡 How To Play</h3>
+              <div class="instructions-text">
+                Welcome to Runway Collector!
+                <ul>
+                  <li><strong>Buy Tokens:</strong> Watch unique characters roll down the center wooden runway path. Click them if you have enough money to buy them!</li>
+                  <li><strong>Passive Income:</strong> Purchased characters automatically shift into your right sidebar inventory, scaling up your profits per second (+$/s).</li>
+                  <li><strong>Inventory Management:</strong> Your inventory caps at 8 items. Click any asset in your sidebar to liquidate and sell them back for quick capital.</li>
+                  <li><strong>Rarity Tiers:</strong> Look closely at aura glows! Items range all the way from Common up to Mythic, Glitched, and rare Secret spawns.</li>
+                </ul>
+              </div>
+              <button class="menu-btn secondary" id="btn-inst-back">Back to Menu</button>
+            </div>
+
+            <div class="submenu" id="sub-loadcode">
+              <h3>💾 Resume Game</h3>
+              <textarea class="code-input" id="save-code-input" rows="3" placeholder="Paste your generated game code here…"></textarea>
+              <div class="error-msg" id="load-code-error"></div>
+              <button class="menu-btn" id="btn-submit-code">Load Progress</button>
+              <button class="menu-btn secondary" id="btn-load-back">Back to Menu</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="game-container" aria-label="Runway Collector game"></div>
+
+        <button id="save-code-trigger" title="Generate your Save Code">💾 Save Code</button>
+
+        <div id="admin-lock" title="Admin">🔒</div>
+
+        <div id="restart-btn" title="Restart game">↺</div>
+
+        <div id="admin-pw-overlay">
+          <div id="admin-pw-box">
+            <label>🔐 Admin Password</label>
+            <input id="admin-pw-input" type="password" placeholder="Enter password…" autocomplete="off" />
+            <div id="admin-pw-error"></div>
+            <div class="admin-btn-row">
+              <button class="admin-btn confirm" id="admin-pw-confirm">Enter</button>
+              <button class="admin-btn cancel"  id="admin-pw-cancel">Cancel</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="admin-panel">
+          <div id="admin-panel-box">
+            <h2>⚙️ Admin Panel</h2>
+
+            <div class="admin-section">
+              <label>Set Money</label>
+              <div class="admin-row">
+                <input id="admin-money-input" class="admin-input" type="number" placeholder="Amount…" min="0" />
+                <button class="admin-action-btn gold" id="admin-set-money">Set</button>
+              </div>
+            </div>
+
+            <div class="admin-section">
+              <label>Set Luck Multiplier</label>
+              <div class="admin-row">
+                <input id="admin-luck-input" class="admin-input" type="number" placeholder="Multiplier..." min="0.1" step="0.1" />
+                <button class="admin-action-btn gold" id="admin-set-luck">Set</button>
+              </div>
+            </div>
+
+            <div class="admin-section">
+              <label>Add Money</label>
+              <div class="admin-row">
+                <input id="admin-add-money-input" class="admin-input" type="number" placeholder="Amount…" min="0" />
+                <button class="admin-action-btn green" id="admin-add-money">Add</button>
+              </div>
+            </div>
+
+            <div class="admin-section">
+              <label>Spawn Character</label>
+              <div class="admin-row">
+                <select id="admin-spawn-select" class="admin-input"></select>
+                <button class="admin-action-btn green" id="admin-spawn-btn">Spawn</button>
+              </div>
+              <div class="admin-row" style="margin-top:4px;">
+                <select id="admin-spawn-mutation" class="admin-input" style="font-size:12px;">
+                  <option value="">No Mutation</option>
+                  <option value="gold">Gold (1.5x)</option>
+                  <option value="diamond">Diamond (2x)</option>
+                  <option value="rainbow">Rainbow (10x)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="admin-section">
+              <label>Add to Inventory</label>
+              <div class="admin-row">
+                <select id="admin-inv-select" class="admin-input"></select>
+                <button class="admin-action-btn gold" id="admin-inv-btn">Add</button>
+              </div>
+              <div class="admin-row" style="margin-top:4px;">
+                <select id="admin-inv-mutation" class="admin-input" style="font-size:12px;">
+                  <option value="">No Mutation</option>
+                  <option value="gold">Gold (1.5x)</option>
+                  <option value="diamond">Diamond (2x)</option>
+                  <option value="rainbow">Rainbow (10x)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="admin-section">
+              <label>Danger Zone</label>
+              <div class="admin-row">
+                <button class="admin-action-btn red" id="admin-reset-btn" style="flex:1">Reset Save</button>
+              </div>
+            </div>
+
+            <button id="admin-close-btn">Close</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.4/p5.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5play/3.26.5/planck.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5play/3.26.5/p5play.min.js"></script>
+
+    <script>
+// ─── CHARACTER DATA ───────────────────────────────────────────────────────────
+
+const RARITY_STYLES = {
+  common:    { label: "Common",    color: "#2b2118", glow: "#fff5d6", chance: "common"    },
+  uncommon:  { label: "Uncommon",  color: "#27c45a", glow: "#7cff9f", chance: "uncommon"  },
+  rare:      { label: "Rare",      color: "#3478ff", glow: "#8fd1ff", chance: "rare"      },
+  epic:      { label: "Epic",      color: "#a75cff", glow: "#d9a5ff", chance: "epic"      },
+  legendary: { label: "Legendary", color: "#ffd84b", glow: "#fff0a0", chance: "legendary" },
+  mythic:    { label: "Mythic",    color: "#ff4d4d", glow: "#ff9d8d", chance: "mythic"    },
+  glitched:  { label: "Glitched",  color: "#f8ffff", glow: "#86fff6", chance: "glitched"  },
+  secret:    { label: "Secret",    color: "#19130f", glow: "#ffffff", chance: "secret"    },
+  limited:   { label: "Limited",   color: "#ffe76a", glow: "#fff39a", chance: "limited"   },
+  owner:     { label: "Owner",     color: "#ffffff", glow: "#f8ffff", chance: "owner"     }
+};
+
+const CHARACTERS = {
+  common:             { animation: "commonSprite",          cost: 50,          income: 1,            sell: 5,          scale: 1,    textColor: "black",  rarityGroup: "common"    },
+  common1:            { animation: "common",                cost: 75,          income: 3,            sell: 34,         scale: 0.2,  textColor: "black",  rarityGroup: "common"    },
+  common2:            { animation: "common2",               cost: 100,         income: 5,            sell: 50,         scale: 0.2,  textColor: "black",  rarityGroup: "common"    },
+  common3:            { animation: "common3",               cost: 90,          income: 4,            sell: 45,         scale: 0.2,  textColor: "black",  rarityGroup: "common"    },
+  uncommon:           { animation: "uncommon",              cost: 120,         income: 10,           sell: 60,         scale: 1,    textColor: "green",  rarityGroup: "uncommon"  },
+  uncommon1:          { animation: "uncommon1",             cost: 300,         income: 30,           sell: 150,        scale: 0.18, textColor: "green",  rarityGroup: "uncommon"  },
+  uncommon2:          { animation: "uncommon2",             cost: 200,         income: 20,           sell: 100,        scale: 0.18, textColor: "green",  rarityGroup: "uncommon"  },
+  uncommon3:          { animation: "uncommon3",             cost: 250,         income: 25,           sell: 125,        scale: 0.18, textColor: "green",  rarityGroup: "uncommon"  },
+  uncommon4:          { animation: "uncommon4",             cost: 180,         income: 15,           sell: 90,         scale: 0.18, textColor: "green",  rarityGroup: "uncommon"  },
+  rare:               { animation: "rareSprite",            cost: 500,         income: 67,           sell: 250,        scale: 1,    textColor: "blue",   rarityGroup: "rare"      },
+  rare1:              { animation: "rareSprite1",           cost: 750,         income: 100,          sell: 375,        scale: 1,    textColor: "blue",   rarityGroup: "rare"      },
+  rare2:              { animation: "rareSprite2",           cost: 1000,        income: 250,          sell: 500,        scale: 0.2,  textColor: "blue",   rarityGroup: "rare"      },
+  rare3:              { animation: "rareSprite3",           cost: 800,         income: 150,          sell: 400,        scale: 0.2,  textColor: "blue",   rarityGroup: "rare"      },
+  epic:               { animation: "epic",                  cost: 2500,        income: 500,          sell: 250,        scale: 1,    textColor: "purple", rarityGroup: "epic"      },
+  epic1:              { animation: "epic1",                 cost: 4000,        income: 850,          sell: 2000,       scale: 0.2,  textColor: "purple", rarityGroup: "epic"      },
+  epic2:              { animation: "epic2",                 cost: 3000,        income: 670,          sell: 1500,       scale: 0.2,  textColor: "purple", rarityGroup: "epic"      },
+  epic3:              { animation: "epic3",                 cost: 2500,        income: 540,          sell: 1250,       scale: 0.2,  textColor: "purple", rarityGroup: "epic"      },
+  epic4:              { animation: "epic4",                 cost: 4000,        income: 820,          sell: 2000,       scale: 0.2,  textColor: "purple", rarityGroup: "epic"      },
+  epic5:              { animation: "epic5",                 cost: 3750,        income: 780,          sell: 1855,       scale: 0.2,  textColor: "purple", rarityGroup: "epic"      },
+  legendary:          { animation: "legendary",             cost: 15000,       income: 3500,         sell: 7800,       scale: 1,    textColor: "yellow", rarityGroup: "legendary" },
+  legendary1:         { animation: "legendary1",            cost: 20000,       income: 5000,         sell: 10000,      scale: 0.18, textColor: "yellow", rarityGroup: "legendary" },
+  legendary2:         { animation: "legendary2",            cost: 35000,       income: 10000,        sell: 27500,      scale: 0.18, textColor: "yellow", rarityGroup: "legendary" },
+  legendary3:         { animation: "legendary3",            cost: 25000,       income: 6700,        sell: 12500,      scale: 0.18, textColor: "yellow", rarityGroup: "legendary" },
+  mythic:             { animation: "mythic",                cost: 85000,       income: 30000,        sell: 42500,      scale: 0.2,  textColor: "red",    rarityGroup: "mythic"    },
+  mythic1:            { animation: "mythic1",               cost: 100000,      income: 45000,        sell: 50000,      scale: 0.2,  textColor: "red",    rarityGroup: "mythic"    },
+  mythic2:            { animation: "mythic2",               cost: 350000,      income: 100000,       sell: 175000,     scale: 0.2,  textColor: "red",    rarityGroup: "mythic"    },
+  mythic3:            { animation: "mythic3",               cost: 600000,      income: 180000,       sell: 300000,     scale: 0.2,  textColor: "red",    rarityGroup: "mythic"    },
+  glitched:           { animation: "glitched",              cost: 3000000,     income: 800000,       sell: 1500000,    scale: 0.2,  textColor: "white",  rarityGroup: "glitched"  },
+  glitched1:          { animation: "glitched1",             cost: 5000000,     income: 1200000,      sell: 2500000,    scale: 0.2,  textColor: "white",  rarityGroup: "glitched"  },
+  glitched2:          { animation: "glitched2",             cost: 3500000,     income: 1000000,      sell: 1750000,    scale: 0.2,  textColor: "white",  rarityGroup: "glitched"  },
+  secret:             { animation: "secretSprite",          cost: 100000000,   income: 50000000,     sell: 50000000,   scale: 1,    textColor: "black",  rarityGroup: "secret"    },
+  secretcombanation:  { animation: "secretSpritecombanation", cost: 50000000,  income: 10000000,     sell: 13500000,   scale: 1,    textColor: "black",  rarityGroup: "secret"    },
+  secretdonkey:       { animation: "secretdonkey",          cost: 80000000,    income: 20000000,     sell: 40000000,   scale: 0.2,  textColor: "black",  rarityGroup: "secret"    },
+  secretbear:         { animation: "secretbear",            cost: 67000000,    income: 16000000,     sell: 40000000,   scale: 0.2,  textColor: "black",  rarityGroup: "secret"    },
+  secretblobfish:     { animation: "secretblobfish",        cost: 75000000,    income: 18000000,     sell: 37500000,   scale: 0.2,  textColor: "black",  rarityGroup: "secret"    },
+  limited:            { animation: "ronsigma",              cost: 980000000,   income: 100000000,    sell: 980000000,  scale: 0.25, textColor: "yellow", rarityGroup: "limited"   },
+  limited1:           { animation: "turtleman",             cost: 5,           income: 1000000000000, sell: 2,         scale: 0.3,  textColor: "yellow", rarityGroup: "limited"   },
+  owner:              { animation: "owner",                 cost: 0,           income: 100000000000, sell: 100000000000, scale: 1,  textColor: "white",  rarityGroup: "owner"     }
+};
+
+const SPAWN_TABLE = [
+  { threshold: 0.00001, choices: ["limited","limited1"],                               message: "A LIMITED has spawned!"    },
+  { threshold: 0.0001,  choices: ["secret"],                                           message: "A SECRET has spawned!"     },
+  { threshold: 0.0005,  choices: ["secretcombanation"],                                message: "A SECRET has spawned!"     },
+  { threshold: 0.0008,  choices: ["secretblobfish"],                                   message: "A SECRET has spawned!"     },
+  { threshold: 0.005,   choices: ["glitched","glitched1","glitched2"],                 message: "A GLITCHED has spawned!"   },
+  { threshold: 0.04,    choices: ["mythic","mythic1","mythic2","mythic3"]                                                             },
+  { threshold: 0.1,     choices: ["legendary","legendary1","legendary2","legendary3"]                                       },
+  { threshold: 0.18,    choices: ["epic","epic1","epic2","epic3","epic4","epic5"]                                           },
+  { threshold: 0.35,    choices: ["uncommon","uncommon1","uncommon2","uncommon3","uncommon4"]                               },
+  { threshold: 0.6,     choices: ["rare","rare1","rare2","rare3"]                                                           },
+  { threshold: 1,       choices: ["common","common1","common2","common3"]                                             }
+];
+    </script>
+
+    <script>
+// ─── GAME ─────────────────────────────────────────────────────────────────────
+
+const SAVE_KEY = "runwayCollectorSaveV1";
+const DESIGN_W = 400;
+const DESIGN_H = 400;
+const PATH_X = 160;
+const PATH_W = 120;
+const SIDEBAR_X = 300;
+const MAX_INVENTORY = 8;
+const RUNWAY_SPEED = 1;
+
+// ─── MUTATIONS ────────────────────────────────────────────────────────────────
+const MUTATIONS = {
+  rainbow: { chance: 0.01,  multiplier: 10,  label: "Rainbow", primaryColor: null /* animated */, glowColor: null },
+  diamond: { chance: 0.05,  multiplier: 2,   label: "Diamond", primaryColor: "#5ae8ff",           glowColor: "#a8f4ff" },
+  gold:    { chance: 0.15,  multiplier: 1.5, label: "Gold",    primaryColor: "#ffd45a",           glowColor: "#ffe89a" }
+};
+
+function rollMutation() {
+  const r = Math.random();
+  if (r < MUTATIONS.rainbow.chance) return "rainbow";
+  if (r < MUTATIONS.diamond.chance) return "diamond";
+  if (r < MUTATIONS.gold.chance)    return "gold";
+  return null;
+}
+
+let money = 100;
+let incomePerSecond = 0;
+let runwayChars = [];
+let inventory = [];
+let spawnMessages = [];
+let floatingTexts = [];
+let spriteAssets = {};
+let lastIncomeAt = 0;
+let lastSaveAt = 0;
+let lastClickAt = 0;
+let pointer = { x: -999, y: -999 };
+let luckMultiplier = 1;
+let gameRunning = false;
+let changesMadeSinceSave = false;
+
+const SPRITE_EXTENSIONS = ["png", "gif", "webp"];
+const tintCache = {};
+
+// Detect if canvas filter is supported (false on Safari/iOS)
+const canvasFilterSupported = (() => {
+  const t = document.createElement("canvas").getContext("2d");
+  t.filter = "sepia(1)";
+  return t.filter === "sepia(1)";
+})();
+
+function tryLoadSprite(imageName, extensions) {
+  if (!extensions.length) { spriteAssets[imageName] = null; return; }
+  const [ext, ...rest] = extensions;
+  const img = new Image();
+  img.onload = () => { spriteAssets[imageName] = img; };
+  img.onerror = () => tryLoadSprite(imageName, rest);
+  img.src = `assets/${imageName}.${ext}`;
+  spriteAssets[imageName] = img;
+}
+
+function setupSpriteAssets() {
+  for (const data of Object.values(CHARACTERS)) {
+    const imageName = data.animation;
+    if (spriteAssets[imageName] !== undefined) continue;
+    spriteAssets[imageName] = null;
+    tryLoadSprite(imageName, [...SPRITE_EXTENSIONS]);
+  }
+}
+
+function updatePointerFromEvent(event) {
+  const canvas = document.querySelector('#game-container canvas');
+  if (!canvas) return;
+  const rect = canvas.getBoundingClientRect();
+  
+  let clientX, clientY;
+  if (event.touches && event.touches.length > 0) {
+    clientX = event.touches[0].clientX;
+    clientY = event.touches[0].clientY;
+  } else {
+    clientX = event.clientX;
+    clientY = event.clientY;
+  }
+  
+  pointer.x = ((clientX - rect.left) / rect.width) * DESIGN_W;
+  pointer.y = ((clientY - rect.top) / rect.height) * DESIGN_H;
+}
+
+function setup() {
+  const canvas = createCanvas(DESIGN_W, DESIGN_H);
+  canvas.parent("game-container");
+  canvas.elt.style.touchAction = "none";
+  
+  // Unified desktop and mobile input engine
+  canvas.elt.addEventListener("pointermove", (e) => { 
+    updatePointerFromEvent(e); 
+  });
+  canvas.elt.addEventListener("pointerleave", () => { 
+    pointer = { x: -999, y: -999 }; 
+  });
+  
+  canvas.elt.addEventListener("pointerdown", (e) => {
+    if (!gameRunning) return;
+    updatePointerFromEvent(e);
+    handleGameClick(pointer.x, pointer.y);
+    e.preventDefault();
+  });
+  
+  canvas.elt.addEventListener("touchstart", (e) => {
+    if (!gameRunning) return;
+    updatePointerFromEvent(e);
+    handleGameClick(pointer.x, pointer.y);
+    e.preventDefault();
+  }, { passive: false });
+  
+  canvas.elt.addEventListener("touchmove", (e) => {
+    if (!gameRunning) return;
+    updatePointerFromEvent(e);
+    e.preventDefault();
+  }, { passive: false });
+  
+  canvas.elt.addEventListener("touchend", (e) => {
+    pointer = { x: -999, y: -999 };
+  });
+  
+  pixelDensity(2);
+  textFont("Baloo 2, system-ui, sans-serif");
+  if (typeof world !== "undefined") world.gravity.y = 0;
+  setupSpriteAssets();
+  loadGame();
+}
+
+function draw() {
+  clear();
+  drawGrass();
+  drawPath();
+  if (gameRunning) {
+    updateRunway();
+    drawRunwayCharacters();
+  }
+  drawSidebar();
+  if (gameRunning) {
+    drawMessages();
+    drawFloatingTexts();
+    drawTooltip();
+    addPassiveIncome();
+    autosave();
+  }
+}
+
+function drawGrass() {
+  background("#67c15d");
+  noStroke();
+  for (let y = -20; y < height + 40; y += 28) {
+    fill(255, 255, 255, 22);
+    ellipse(42 + sin((frameCount + y) * 0.03) * 3, y, 90, 18);
+    fill(36, 120, 51, 24);
+    ellipse(255, y + 10, 70, 14);
+  }
+}
+
+function drawPath() {
+  noStroke();
+  fill("#8b633d"); rect(94, 0, PATH_W + 12, height);
+  fill("#ddbf81"); rect(100, 0, PATH_W, height);
+  fill("#f3d99a"); rect(108, 0, PATH_W - 16, height);
+  stroke("#b98f55"); strokeWeight(2);
+  for (let y = 48; y < height; y += 44) line(PATH_X - 42, y, PATH_X + 42, y + 16);
+  if (gameRunning) {
+    drawOutlinedText("Click a Character to Buy", PATH_X, 20, 14, "#ffffff", "#4a2e16", 3);
+  }
+}
+
+function drawRunwayCharacters() {
+  for (const item of runwayChars) {
+    const data = CHARACTERS[item.type];
+    drawCharacterToken(item.x, item.y, item.type, 36, item.hover, item.mutation);
+    // Mutation badge — top line, big and bold
+    if (item.mutation) {
+      const badgeLabel = MUTATIONS[item.mutation].label;
+      const badgeColor = item.mutation === "rainbow" ? rainbowColor(frameCount * 0.04) :
+                         item.mutation === "diamond" ? "#a8f4ff" : "#ffd45a";
+      drawOutlinedText(badgeLabel, item.x, item.y - 62, 13, badgeColor, "#000", 3);
+    }
+    drawOutlinedText(`$${formatMoney(data.cost)}`, item.x, item.y - 48, 12, "#ffffff", "#2a170d", 3);
+    const incomeDisplay = item.mutation ? data.income * MUTATIONS[item.mutation].multiplier : data.income;
+    const incomeColor = getRarityStyle(item.type).glow;
+    const incomeLabel = item.mutation ? `+${formatMoney(incomeDisplay)}/s` : `+${formatMoney(data.income)}/s`;
+    drawOutlinedText(incomeLabel, item.x, item.y - 34, 11, incomeColor, "#000", 3);
+  }
+}
+
+function drawSidebar() {
+  noStroke();
+  fill("#10141d"); rect(SIDEBAR_X, 0, 100, height);
+  fill("#202838"); rect(SIDEBAR_X + 6, 8, 88, height - 16, 12);
+  fill(255, 255, 255, 22); rect(SIDEBAR_X + 10, 12, 80, 34, 10);
+
+  drawOutlinedText("Money", 350, 22, 11, "#fff4c6", "#0c0f16", 3);
+  drawOutlinedText(`$${formatMoney(money)}`, 350, 36, 14, "#ffd45a", "#0c0f16", 3);
+  drawOutlinedText(`+${formatMoney(incomePerSecond)}/s`, 350, 58, 12, "#83ff9b", "#0c0f16", 3);
+
+  fill("#0b0e15"); rect(SIDEBAR_X + 12, 68, 76, 18, 8);
+  drawOutlinedText(`${inventory.length}/${MAX_INVENTORY}`, 350, 82, 12, "#ffffff", "#0b0e15", 2);
+
+  for (let i = 0; i < MAX_INVENTORY; i++) {
+    const y = 108 + i * 34;
+    fill(i < inventory.length ? "#30394d" : "#171c28");
+    stroke(i < inventory.length ? getRarityStyle(inventory[i].type).glow : "#3b4355");
+    strokeWeight(2);
+    rect(314, y - 15, 72, 29, 8);
+    if (i < inventory.length) {
+      const item = inventory[i];
+      drawCharacterToken(329, y, item.type, 22, item.hover, item.mutation || null);
+      drawOutlinedText(`$${formatMoney(CHARACTERS[item.type].sell)}`, 366, y + 4, 11, "#ffd45a", "#0c0f16", 2);
+    }
+  }
+}
+
+function updateRunway() {
+  if (runwayChars.length === 0 || runwayChars[runwayChars.length - 1].y > 150) spawnCharacter();
+  for (let i = runwayChars.length - 1; i >= 0; i--) {
+    const item = runwayChars[i];
+    item.y += RUNWAY_SPEED;
+    item.pulse = (item.pulse || 0) + 0.06;
+    item.hover = dist(pointer.x, pointer.y, item.x, item.y) < 24;
+    if (item.y > height + 34) runwayChars.splice(i, 1);
+  }
+  for (let i = 0; i < inventory.length; i++) {
+    const y = 108 + i * 34;
+    inventory[i].hover = pointer.x >= 314 && pointer.x <= 386 && pointer.y >= y - 15 && pointer.y <= y + 14;
+  }
+}
+
+function handleGameClick(x, y) {
+  if (millis() - lastClickAt < 200) return;
+  lastClickAt = millis();
+
+  for (let i = inventory.length - 1; i >= 0; i--) {
+    const cardY = 108 + i * 34;
+    if (x >= 310 && x <= 390 && y >= cardY - 17 && y <= cardY + 17) { 
+      sellCharacter(i); 
+      return; 
+    }
+  }
+
+  if (x >= 100 && x <= 220) {
+    let closestIndex = -1, closestDistance = Infinity;
+    for (let i = runwayChars.length - 1; i >= 0; i--) {
+      const d = abs(y - runwayChars[i].y);
+      if (d < closestDistance && d < 44) { closestDistance = d; closestIndex = i; }
+    }
+    if (closestIndex !== -1) { buyCharacter(runwayChars[closestIndex], closestIndex); return; }
+  }
+}
+
+function buyCharacter(item, index) {
+  const data = CHARACTERS[item.type];
+  if (inventory.length >= MAX_INVENTORY) { notify("Inventory Full!", "#ff5151"); return; }
+  if (money < data.cost) { notify("Can't afford this!", "#ff5151"); return; }
+  money -= data.cost;
+  const mutMultiplier = item.mutation ? MUTATIONS[item.mutation].multiplier : 1;
+  const actualIncome = data.income * mutMultiplier;
+  incomePerSecond += actualIncome;
+  inventory.push({ type: item.type, hover: false, mutation: item.mutation || null, income: actualIncome });
+  runwayChars.splice(index, 1);
+  const label = item.mutation ? `${MUTATIONS[item.mutation].label} ${getRarityStyle(item.type).label}` : getRarityStyle(item.type).label;
+  floatText(`Bought ${label}!`, PATH_X, item.y, item.mutation === "rainbow" ? "#ff88ff" : item.mutation === "diamond" ? "#a8f4ff" : item.mutation === "gold" ? "#ffd45a" : "#ffffff");
+  markChange();
+  saveGame();
+}
+
+async function sellCharacter(index) {
+  const item = inventory[index];
+  const data = CHARACTERS[item.type];
+  const name = CHARACTER_NAMES[item.type] || item.type;
+  const mutLabel = item.mutation ? ` [${MUTATIONS[item.mutation].label}]` : "";
+
+  // Clear inputs immediately to avoid freezing frames during alerts
+  pointer = { x: -999, y: -999 };
+
+  const confirmed = await showConfirmDialog(`Sell ${name}${mutLabel} for $${formatMoney(data.sell)}?`);
+  if (!confirmed) return;
+
+  if (index >= inventory.length || inventory[index].type !== item.type) return;
+
+  money += data.sell;
+  const itemIncome = item.income !== undefined ? item.income : data.income;
+  incomePerSecond = Math.max(0, incomePerSecond - itemIncome);
+  inventory.splice(index, 1);
+  floatText(`Sold +$${formatMoney(data.sell)}`, 350, 108 + index * 34, "#ffd45a");
+  markChange();
+  saveGame();
+}
+
+function showConfirmDialog(message) {
+  return new Promise((resolve) => {
+    const overlay = document.createElement('div');
+    overlay.style.cssText = `
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(8,10,18,0.82); backdrop-filter: blur(4px);
+      z-index: 1000; display: flex; align-items: center; justify-content: center;
+      padding: 20px; box-sizing: border-box;
+    `;
+
+    const dialog = document.createElement('div');
+    dialog.style.cssText = `
+      background: #151a27; border: 2px solid #ffd45a55; border-radius: 16px;
+      padding: 24px 28px; max-width: 320px; width: 100%; text-align: center;
+      font-family: "Baloo 2", system-ui, sans-serif;
+      box-shadow: 0 12px 48px rgba(0,0,0,0.7);
+    `;
+
+    const msg = document.createElement('p');
+    msg.textContent = message;
+    msg.style.cssText = `color: #ffffff; font-size: 16px; font-weight: 600; margin: 0 0 20px 0; line-height: 1.4;`;
+
+    const row = document.createElement('div');
+    row.style.cssText = `display: flex; gap: 12px; justify-content: center;`;
+
+    const sellBtn = document.createElement('button');
+    sellBtn.textContent = 'Sell';
+    sellBtn.style.cssText = `
+      background: #ffd45a; color: #1a1000; border: none; border-radius: 8px;
+      padding: 12px 28px; font-family: inherit; font-size: 14px; font-weight: 700;
+      cursor: pointer; min-width: 88px; touch-action: manipulation;
+    `;
+
+    const cancelBtn = document.createElement('button');
+    cancelBtn.textContent = 'Cancel';
+    cancelBtn.style.cssText = `
+      background: #252c3b; color: #aab0c4; border: none; border-radius: 8px;
+      padding: 12px 28px; font-family: inherit; font-size: 14px; font-weight: 700;
+      cursor: pointer; min-width: 88px; touch-action: manipulation;
+    `;
+
+    function close(result) {
+      document.body.removeChild(overlay);
+      setTimeout(() => resolve(result), 50);
+    }
+
+    sellBtn.addEventListener('click', () => close(true));
+    cancelBtn.addEventListener('click', () => close(false));
+    overlay.addEventListener('click', (e) => { if (e.target === overlay) close(false); });
+
+    row.appendChild(sellBtn);
+    row.appendChild(cancelBtn);
+    dialog.appendChild(msg);
+    dialog.appendChild(row);
+    overlay.appendChild(dialog);
+    document.body.appendChild(overlay);
+  });
+}
+
+let queuedSpawnType = null;
+
+function spawnCharacterWithMutation(forcedType, forcedMutation) {
+  const mutation = forcedMutation || null;
+  if (mutation) notify(`Admin spawning ${MUTATIONS[mutation].label} ${CHARACTER_NAMES[forcedType] || forcedType}!`, mutation === "rainbow" ? "#ff88ff" : MUTATIONS[mutation].glowColor);
+  else notify(`Next spawn: ${CHARACTER_NAMES[forcedType] || forcedType}`, getRarityStyle(forcedType).glow);
+  runwayChars.push({ type: forcedType, x: PATH_X, y: -18, pulse: random(TWO_PI), hover: false, mutation });
+}
+
+function spawnCharacter(forcedType) {
+  if (forcedType) {
+    queuedSpawnType = forcedType;
+    notify(`Next spawn: ${CHARACTER_NAMES[forcedType] || forcedType}`, getRarityStyle(forcedType).glow);
+    return;
+  }
+  const type = queuedSpawnType || pickSpawnType();
+  queuedSpawnType = null;
+  const mutation = rollMutation();
+  runwayChars.push({ type, x: PATH_X, y: -18, pulse: random(TWO_PI), hover: false, mutation });
+}
+
+function pickSpawnType() {
+  const rand = random(1) / luckMultiplier;
+  const entry = SPAWN_TABLE.find((row) => rand < row.threshold) || SPAWN_TABLE[SPAWN_TABLE.length - 1];
+  const type = random(entry.choices);
+  if (entry.message) notify(entry.message, getRarityStyle(type).glow);
+  return type;
+}
+
+function drawCharacterToken(x, y, type, baseSize, hover = false, mutation = null) {
+  const data = CHARACTERS[type];
+  const style = getRarityStyle(type);
+  const bounce = sin(frameCount * 0.08 + x + y) * 1.5;
+  const size = baseSize * (hover ? 1.1 : 1);
+
+  // Always use rarity glow for the aura circle
+  drawingContext.shadowBlur = hover ? 22 : 12;
+  drawingContext.shadowColor = style.glow;
+  noStroke();
+  fill(style.glow);
+  ellipse(x, y + bounce, size + 12, size + 12);
+  drawingContext.shadowBlur = 0;
+
+  const img = spriteAssets[data.animation];
+  if (img && img.complete && img.naturalWidth > 1) {
+    const spriteSize = size * spriteScaleFor(data.scale);
+    const sx = x - spriteSize / 2;
+    const sy = y + bounce - spriteSize / 2;
+
+    if (mutation) {
+      const nw = img.naturalWidth;
+      const nh = img.naturalHeight;
+      let tintedCanvas;
+
+      if (mutation === "rainbow") {
+        const hue = (frameCount * 4) % 360;
+        tintedCanvas = document.createElement("canvas");
+        tintedCanvas.width = nw;
+        tintedCanvas.height = nh;
+        const ot = tintedCanvas.getContext("2d");
+        ot.drawImage(img, 0, 0, nw, nh);
+        ot.globalCompositeOperation = "source-atop";
+        ot.fillStyle = `hsla(${hue}, 100%, 55%, 0.6)`;
+        ot.fillRect(0, 0, nw, nh);
+      } else {
+        const cacheKey = `${data.animation}_${mutation}`;
+        if (!tintCache[cacheKey]) {
+          const oc = document.createElement("canvas");
+          oc.width = nw;
+          oc.height = nh;
+          const ot = oc.getContext("2d");
+          ot.drawImage(img, 0, 0, nw, nh);
+          ot.globalCompositeOperation = "source-atop";
+          ot.fillStyle = mutation === "gold" ? "rgba(255, 185, 0, 0.65)" : "rgba(0, 195, 255, 0.65)";
+          ot.fillRect(0, 0, nw, nh);
+          tintCache[cacheKey] = oc;
+        }
+        tintedCanvas = tintCache[cacheKey];
+      }
+
+      drawingContext.drawImage(tintedCanvas, sx, sy, spriteSize, spriteSize);
+    } else {
+      drawingContext.drawImage(img, sx, sy, spriteSize, spriteSize);
+    }
+  } else {
+    drawPlaceholderSprite(x, y + bounce, size, style);
+  }
+}
+
+function drawPlaceholderSprite(x, y, size, style) {
+  stroke("#27180d"); strokeWeight(3); fill(style.color); ellipse(x, y, size, size);
+  fill("#fff4d8");
+  ellipse(x - size * 0.16, y - size * 0.08, size * 0.13, size * 0.16);
+  ellipse(x + size * 0.16, y - size * 0.08, size * 0.13, size * 0.16);
+  fill("#29180f");
+  ellipse(x - size * 0.16, y - size * 0.08, size * 0.05, size * 0.07);
+  ellipse(x + size * 0.16, y - size * 0.08, size * 0.05, size * 0.07);
+  noFill(); arc(x, y + size * 0.12, size * 0.26, size * 0.14, 0, PI);
+}
+
+function spriteScaleFor(codeOrgScale) {
+  if (codeOrgScale >= 1) return 1.35;
+  return constrain(codeOrgScale * 6, 0.9, 1.7);
+}
+
+function drawTooltip() {
+  let hovered = null;
+  for (const item of runwayChars) { if (item.hover) { hovered = item; break; } }
+  if (!hovered) return;
+
+  const data  = CHARACTERS[hovered.type];
+  const style = getRarityStyle(hovered.type);
+  const name  = (typeof CHARACTER_NAMES !== "undefined" && CHARACTER_NAMES[hovered.type]) || hovered.type;
+  const rarity = (style.label || hovered.type).toUpperCase();
+
+  const lines = [
+    { text: name,                                      color: "#ffffff",  size: 13 },
+    { text: rarity,                                    color: style.glow, size: 10 },
+    ...(hovered.mutation ? [{ text: `${MUTATIONS[hovered.mutation].label} (${MUTATIONS[hovered.mutation].multiplier}x)`, color: hovered.mutation === "rainbow" ? rainbowColor(frameCount * 0.05) : hovered.mutation === "diamond" ? "#a8f4ff" : "#ffd45a", size: 10 }] : []),
+    { text: `Cost:    $${formatMoney(data.cost)}`,     color: "#e8e8e8",  size: 10 },
+    { text: `Income: +$${formatMoney(hovered.mutation ? data.income * MUTATIONS[hovered.mutation].multiplier : data.income)}/s`, color: "#83ff9b",  size: 10 },
+    { text: `Sell:    $${formatMoney(data.sell)}`,     color: "#ffd45a",  size: 10 },
+  ];
+
+  const padX = 10, padY = 7, lineH = 14;
+  const boxW = 136, boxH = lines.length * lineH + padY * 2 + 4;
+
+  let tx = hovered.x + 34;
+  let ty = hovered.y - boxH / 2;
+  if (tx + boxW > 295) tx = hovered.x - boxW - 14;
+  ty = constrain(ty, 4, height - boxH - 4);
+
+  drawingContext.shadowBlur = 14;
+  drawingContext.shadowColor = style.glow;
+  fill(8, 11, 22, 230); stroke(style.glow); strokeWeight(1.5);
+  rect(tx, ty, boxW, boxH, 8);
+  drawingContext.shadowBlur = 0;
+
+  noStroke();
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i];
+    const ly = ty + padY + i * lineH + l.size * 0.75 + (i === 0 ? 2 : 0);
+    drawOutlinedText(l.text, tx + boxW / 2, ly, l.size, l.color, "#040710", 2);
+  }
+
+  fill(255, 255, 255, 28); noStroke();
+  rect(tx + 2, ty + 2, boxW - 4, 10, 6, 6, 0, 0);
+}
+
+function drawMessages() {
+  for (let i = spawnMessages.length - 1; i >= 0; i--) {
+    const msg = spawnMessages[i];
+    const alpha = constrain(msg.timer / 30, 0, 1);
+    drawOutlinedText(msg.text, width / 2, 104 - i * 24, 18, colorWithAlpha(msg.color, alpha), "#241407", 4);
+    msg.timer--;
+    if (msg.timer <= 0) spawnMessages.splice(i, 1);
+  }
+}
+
+function drawFloatingTexts() {
+  for (let i = floatingTexts.length - 1; i >= 0; i--) {
+    const note = floatingTexts[i];
+    note.y -= 0.7; note.life--;
+    drawOutlinedText(note.text, note.x, note.y, 13, colorWithAlpha(note.color, note.life / 55), "#22150d", 3);
+    if (note.life <= 0) floatingTexts.splice(i, 1);
+  }
+}
+
+function notify(text, colorValue = "#ffd45a") { spawnMessages.push({ text, color: colorValue, timer: 180 }); }
+function floatText(text, x, y, colorValue) { floatingTexts.push({ text, x, y, color: colorValue, life: 55 }); }
+
+function addPassiveIncome() {
+  if (millis() - lastIncomeAt >= 1000) { 
+    money += incomePerSecond; 
+    lastIncomeAt = millis(); 
+  }
+}
+
+function getRarityStyle(type) { return RARITY_STYLES[CHARACTERS[type].rarityGroup] || RARITY_STYLES.common; }
+
+function drawOutlinedText(value, x, y, size, fillColor, outlineColor, weight) {
+  textAlign(CENTER, CENTER); textSize(size); textStyle(BOLD);
+  stroke(outlineColor); strokeWeight(weight); fill(fillColor);
+  text(value, x, y); noStroke(); textStyle(NORMAL);
+}
+
+function colorWithAlpha(value, alpha) {
+  const c = color(value); c.setAlpha(255 * constrain(alpha, 0, 1)); return c;
+}
+
+function rainbowColor(t) {
+  const r = Math.round(127 + 127 * Math.sin(t));
+  const g = Math.round(127 + 127 * Math.sin(t + 2.094));
+  const b = Math.round(127 + 127 * Math.sin(t + 4.189));
+  return `rgb(${r},${g},${b})`;
+}
+
+function formatMoney(amount) {
+  if (amount >= 1e27) return `${(amount / 1e27).toFixed(2)}Oct`;
+  if (amount >= 1e24) return `${(amount / 1e24).toFixed(2)}Sep`;
+  if (amount >= 1e21) return `${(amount / 1e21).toFixed(2)}Sext`;
+  if (amount >= 1e18) return `${(amount / 1e18).toFixed(2)}Quin`;
+  if (amount >= 1e15) return `${(amount / 1e15).toFixed(2)}Quad`;
+  if (amount >= 1e12) return `${(amount / 1e12).toFixed(2)}T`;
+  if (amount >= 1e9)  return `${(amount / 1e9).toFixed(2)}B`;
+  if (amount >= 1e6)  return `${(amount / 1e6).toFixed(2)}M`;
+  if (amount >= 1e3)  return `${(amount / 1e3).toFixed(1)}K`;
+  return Math.floor(amount).toString();
+}
+
+function markChange() {
+  changesMadeSinceSave = true;
+  updateSaveButtonVisibility();
+}
+
+function updateSaveButtonVisibility() {
+  const saveBtn = document.getElementById("save-code-trigger");
+  if (gameRunning && changesMadeSinceSave) {
+    saveBtn.classList.add("visible");
+  } else {
+    saveBtn.classList.remove("visible");
+  }
+}
+
+function autosave() { 
+  if (millis() - lastSaveAt > 5000) {
+    saveGame(); 
+  }
+}
+
+function saveGame() {
+  const saveData = { money, inventory: inventory.map((i) => ({ type: i.type, mutation: i.mutation || null, income: i.income })), savedAt: Date.now(), luckMultiplier };
+  localStorage.setItem(SAVE_KEY, JSON.stringify(saveData));
+  lastSaveAt = millis();
+}
+
+function loadGame() {
+  const rawSave = localStorage.getItem(SAVE_KEY);
+  if (!rawSave) { recalculateIncome(); return; }
+  try {
+    const saveData = JSON.parse(rawSave);
+    money = Number.isFinite(saveData.money) ? saveData.money : 100;
+    inventory = (saveData.inventory || [])
+      .filter((entry) => {
+        const type = typeof entry === "string" ? entry : entry.type;
+        return CHARACTERS[type];
+      })
+      .slice(0, MAX_INVENTORY)
+      .map((entry) => {
+        if (typeof entry === "string") return { type: entry, hover: false, mutation: null, income: CHARACTERS[entry].income };
+        return { type: entry.type, hover: false, mutation: entry.mutation || null, income: entry.income !== undefined ? entry.income : CHARACTERS[entry.type].income };
+      });
+    recalculateIncome();
+    const secondsAway = Math.max(0, Math.floor((Date.now() - (saveData.savedAt || Date.now())) / 1000));
+    money += incomePerSecond * Math.min(secondsAway, 60 * 60);
+  } catch {
+    money = 100; inventory = []; recalculateIncome();
+  }
+}
+
+function recalculateIncome() {
+  incomePerSecond = inventory.reduce((total, item) => {
+    const inc = item.income !== undefined ? item.income : CHARACTERS[item.type].income;
+    return total + inc;
+  }, 0);
+}
+    </script>
+
+    <script>
+// ─── START SCREEN MENUS & RANDOM SAVE CODES ───────────────────────────────────
+
+const menuOverlay       = document.getElementById("main-menu");
+const subHome           = document.getElementById("sub-home");
+const subInstructions   = document.getElementById("sub-instructions");
+const subLoadcode       = document.getElementById("sub-loadcode");
+const saveCodeInput     = document.getElementById("save-code-input");
+const loadCodeError     = document.getElementById("load-code-error");
+
+document.getElementById("btn-play").addEventListener("click", () => {
+  menuOverlay.classList.add("hidden");
+  gameRunning = true;
+  updateSaveButtonVisibility();
+});
+
+document.getElementById("btn-show-instructions").addEventListener("click", () => {
+  subHome.classList.remove("visible", "active");
+  subInstructions.classList.add("active");
+});
+
+document.getElementById("btn-inst-back").addEventListener("click", () => {
+  subInstructions.classList.remove("active");
+  subHome.classList.add("active");
+});
+
+document.getElementById("btn-show-loadcode").addEventListener("click", () => {
+  subHome.classList.remove("visible", "active");
+  subLoadcode.classList.add("active");
+  saveCodeInput.value = "";
+  loadCodeError.textContent = "";
+});
+
+document.getElementById("btn-load-back").addEventListener("click", () => {
+  subLoadcode.classList.remove("active");
+  subHome.classList.add("active");
+});
+
+function generateRandomSaveCode() {
+  const payload = {
+    m: parseFloat(money.toFixed(2)),
+    i: inventory.map(item => ({ t: item.type, mu: item.mutation || null, inc: item.income })),
+    l: parseFloat(luckMultiplier.toFixed(2)),
+    r: Math.floor(Math.random() * 899999 + 100000)
+  };
+  return btoa(JSON.stringify(payload));
+}
+
+function loadSaveCodeString(codeStr) {
+  try {
+    const decrypted = JSON.parse(atob(codeStr.trim()));
+    if (decrypted && typeof decrypted.m === "number" && Array.isArray(decrypted.i)) {
+      money = decrypted.m;
+      luckMultiplier = decrypted.l || 1;
+      inventory = decrypted.i
+        .filter(entry => {
+          const type = typeof entry === "string" ? entry : entry.t;
+          return CHARACTERS[type];
+        })
+        .slice(0, MAX_INVENTORY)
+        .map(entry => {
+          if (typeof entry === "string") return { type: entry, hover: false, mutation: null, income: CHARACTERS[entry].income };
+          return { type: entry.t, hover: false, mutation: entry.mu || null, income: entry.inc !== undefined ? entry.inc : CHARACTERS[entry.t].income };
+        });
+      
+      recalculateIncome();
+      saveGame();
+      return true;
+    }
+  } catch(e) {}
+  return false;
+}
+
+document.getElementById("btn-submit-code").addEventListener("click", () => {
+  const code = saveCodeInput.value;
+  if (!code) {
+    loadCodeError.textContent = "Please paste a valid code first.";
+    return;
+  }
+  const success = loadSaveCodeString(code);
+  if (success) {
+    loadCodeError.textContent = "";
+    subLoadcode.classList.remove("active");
+    menuOverlay.classList.add("hidden");
+    gameRunning = true;
+    changesMadeSinceSave = false;
+    updateSaveButtonVisibility();
+    notify("Save code active! Progress loaded.", "#54c36b");
+  } else {
+    loadCodeError.textContent = "Invalid code. Make sure it was copied accurately.";
+  }
+});
+
+document.getElementById("save-code-trigger").addEventListener("click", () => {
+  const randomCode = generateRandomSaveCode();
+  
+  const popOverlay = document.createElement("div");
+  popOverlay.style.cssText = "position:fixed; inset:0; background:rgba(8,10,18,0.85); backdrop-filter:blur(4px); z-index:200; display:flex; align-items:center; justify-content:center; padding:16px;";
+  
+  const popBox = document.createElement("div");
+  popBox.style.cssText = "background:#151a27; border:2px solid #54c36b; border-radius:16px; padding:20px; width:min(340px, 95%); display:flex; flex-direction:column; gap:12px; text-align:center; box-shadow:0 12px 48px rgba(0,0,0,0.6);";
+  
+  const title = document.createElement("h3");
+  title.textContent = "🎉 Save Code Generated!";
+  title.style.cssText = "margin:0; font-family:'Baloo 2', sans-serif; color:#54c36b; font-size:18px;";
+
+  const desc = document.createElement("p");
+  desc.textContent = "Copy this randomized code. Paste it next time using the 'Use Saved Code' main menu screen to load your game profile!";
+  desc.style.cssText = "margin:0; font-family:'Baloo 2', sans-serif; color:#aab0c4; font-size:12px; line-height:1.4;";
+
+  const txtArea = document.createElement("textarea");
+  txtArea.value = randomCode;
+  txtArea.readOnly = true;
+  txtArea.style.cssText = "background:#0d1018; border:1.5px solid #2e3650; border-radius:8px; color:#ffd45a; font-family:monospace; font-size:11px; padding:8px; resize:none; width:100%; text-align:center; height:64px; outline:none;";
+
+  const copyBtn = document.createElement("button");
+  copyBtn.textContent = "Copy to Clipboard";
+  copyBtn.style.cssText = "background:#ffd45a; color:#1a1000; font-family:inherit; font-weight:800; border:none; border-radius:8px; padding:10px; cursor:pointer; font-size:13px;";
+  
+  copyBtn.addEventListener("click", () => {
+    txtArea.select();
+    txtArea.setSelectionRange(0, 99999);
+    navigator.clipboard.writeText(randomCode).then(() => {
+      copyBtn.textContent = "✓ Copied!";
+      copyBtn.style.background = "#54c36b";
+      copyBtn.style.color = "#0d1f12";
+      changesMadeSinceSave = false;
+      updateSaveButtonVisibility();
+      setTimeout(() => {
+        document.body.removeChild(popOverlay);
+      }, 700);
+    });
+  });
+
+  const closeBtn = document.createElement("button");
+  closeBtn.textContent = "Close window";
+  closeBtn.style.cssText = "background:#252c3b; color:#aab0c4; font-family:inherit; font-weight:700; border:none; border-radius:8px; padding:6px; cursor:pointer; font-size:12px;";
+  closeBtn.addEventListener("click", () => {
+    document.body.removeChild(popOverlay);
+  });
+
+  popBox.appendChild(title);
+  popBox.appendChild(desc);
+  popBox.appendChild(txtArea);
+  popBox.appendChild(copyBtn);
+  popBox.appendChild(closeBtn);
+  popOverlay.appendChild(popBox);
+  document.body.appendChild(popOverlay);
+});
+    </script>
+
+    <script>
+// ─── RESTART BUTTON ──────────────────────────────────────────────────────────
+document.getElementById("restart-btn").addEventListener("click", () => {
+  location.reload();
+});
+
+// ─── ADMIN PANEL ─────────────────────────────────────────────────────────────
+const ADMIN_PASSWORD = "enzoisdaddy";
+
+const CHARACTER_NAMES = {
+  common:            "CrackoKong",
+  common1:           "Sugarclaw",
+  common2:           "LaughingLonghorn",
+  common3:           "Walnut Willy",
+  uncommon:          "Slombo",
+  uncommon1:         "Perrio",
+  uncommon2:         "Pardopoly",
+  uncommon3:         "Kangaroni",
+  uncommon4:         "Greenardo",
+  rare:              "BlueberryFlutter",
+  rare1:             "Lipcoon",
+  rare2:             "Lootle",
+  rare3:             "Chompo",
+  epic:              "Bloomaroo",
+  epic1:             "Gummibra",
+  epic2:             "Clucko",
+  epic3:             "Boombat",
+  epic4:             "Moozle",
+  epic5:             "Starzzy",
+  legendary:         "Kingflare",
+  legendary1:        "Owlanas",
+  legendary2:        "Pufferoni",
+  legendary3:        "Bunzo",
+  mythic:            "Corvex",
+  mythic1:           "Peanara",
+  mythic2:           "Pinkno",
+  mythic3:           "Torpedorca",
+  glitched:          "Glitchycat",
+  glitched1:         "Glitchygiraffe",
+  glitched2:         "Glitchypanda",
+  secret:            "Azurefang",
+  secretcombanation: "AnimalCombination",
+  secretdonkey:      "Ronkey",
+  secretbear:        "Bearfy",
+  secretblobfish:    "Blob Jiggler",
+  limited:           "Ronsigma",
+  limited1:          "Turtleman",
+  owner:             "Owner"
+};
+
+const adminLock      = document.getElementById("admin-lock");
+const adminPwOverlay = document.getElementById("admin-pw-overlay");
+const adminPwInput   = document.getElementById("admin-pw-input");
+const adminPwError   = document.getElementById("admin-pw-error");
+const adminPwConfirm = document.getElementById("admin-pw-confirm");
+const adminPwCancel  = document.getElementById("admin-pw-cancel");
+const adminPanel     = document.getElementById("admin-panel");
+const adminCloseBtn  = document.getElementById("admin-close-btn");
+const adminMoneyInput    = document.getElementById("admin-money-input");
+const adminSetMoney      = document.getElementById("admin-set-money");
+const adminAddMoneyInput = document.getElementById("admin-add-money-input");
+const adminAddMoney      = document.getElementById("admin-add-money");
+const adminSpawnSelect   = document.getElementById("admin-spawn-select");
+const adminSpawnBtn      = document.getElementById("admin-spawn-btn");
+const adminInvSelect     = document.getElementById("admin-inv-select");
+const adminInvBtn        = document.getElementById("admin-inv-btn");
+const adminResetBtn      = document.getElementById("admin-reset-btn");
+const adminLuckInput     = document.getElementById("admin-luck-input");
+const adminSetLuck       = document.getElementById("admin-set-luck");
+
+function buildCharacterOptions(selectEl) {
+  selectEl.innerHTML = "";
+  const rarityOrder = ["common","uncommon","rare","epic","legendary","mythic","glitched","secret","limited","owner"];
+  const sorted = Object.entries(CHARACTERS).sort((a, b) => {
+    const ri = (k) => rarityOrder.indexOf(CHARACTERS[k].rarityGroup);
+    return ri(a[0]) - ri(b[0]);
+  });
+  for (const [key, data] of sorted) {
+    const opt = document.createElement("option");
+    const style = RARITY_STYLES[data.rarityGroup] || {};
+    const friendlyName = CHARACTER_NAMES[key] || key;
+    opt.value = key;
+    opt.textContent = `[${(style.label || data.rarityGroup).toUpperCase()}] ${friendlyName} (${key})`;
+    selectEl.appendChild(opt);
+  }
+}
+
+adminLock.addEventListener("click", () => {
+  adminPwInput.value = "";
+  adminPwError.textContent = "";
+  adminPwOverlay.classList.add("visible");
+  setTimeout(() => adminPwInput.focus(), 60);
+});
+
+function closePasswordOverlay() {
+  adminPwOverlay.classList.remove("visible");
+  adminPwInput.value = "";
+  adminPwError.textContent = "";
+}
+
+function openAdminPanel() {
+  closePasswordOverlay();
+  buildCharacterOptions(adminSpawnSelect);
+  buildCharacterOptions(adminInvSelect);
+  adminPanel.classList.add("visible");
+}
+
+adminPwConfirm.addEventListener("click", () => {
+  if (adminPwInput.value === ADMIN_PASSWORD) { openAdminPanel(); }
+  else { adminPwError.textContent = "Wrong password."; adminPwInput.value = ""; adminPwInput.focus(); }
+});
+adminPwInput.addEventListener("keydown", (e) => { if (e.key === "Enter") adminPwConfirm.click(); });
+adminPwCancel.addEventListener("click", closePasswordOverlay);
+adminPwOverlay.addEventListener("click", (e) => { if (e.target === adminPwOverlay) closePasswordOverlay(); });
+
+adminCloseBtn.addEventListener("click", () => adminPanel.classList.remove("visible"));
+adminPanel.addEventListener("click", (e) => { if (e.target === adminPanel) adminPanel.classList.remove("visible"); });
+
+adminSetMoney.addEventListener("click", () => {
+  const val = parseFloat(adminMoneyInput.value);
+  if (!isFinite(val) || val < 0) return;
+  money = val;
+  markChange();
+  saveGame();
+  adminMoneyInput.value = "";
+  notify(`Admin: money set to $${formatMoney(val)}`, "#ffd45a");
+});
+
+adminAddMoney.addEventListener("click", () => {
+  const val = parseFloat(adminAddMoneyInput.value);
+  if (!isFinite(val)) return;
+  money += val;
+  markChange();
+  saveGame();
+  adminAddMoneyInput.value = "";
+  notify(`Admin: +$${formatMoney(val)}`, "#83ff9b");
+});
+
+adminSetLuck.addEventListener("click", () => {
+  const val = parseFloat(adminLuckInput.value);
+  if (!isFinite(val) || val < 0.1) return;
+  luckMultiplier = val;
+  markChange();
+  saveGame();
+  adminLuckInput.value = "";
+  notify(`Admin: luck set to ${val.toFixed(1)}x`, "#ff9d8d");
+});
+
+adminSpawnBtn.addEventListener("click", () => {
+  const type = adminSpawnSelect.value;
+  if (!type || !CHARACTERS[type]) return;
+  const mutation = document.getElementById("admin-spawn-mutation").value || null;
+  spawnCharacterWithMutation(type, mutation);
+});
+
+adminInvBtn.addEventListener("click", () => {
+  const type = adminInvSelect.value;
+  if (!type || !CHARACTERS[type]) return;
+  if (inventory.length >= MAX_INVENTORY) { notify("Inventory Full!", "#ff5151"); return; }
+  const mutation = document.getElementById("admin-inv-mutation").value || null;
+  const multiplier = mutation ? MUTATIONS[mutation].multiplier : 1;
+  const income = CHARACTERS[type].income * multiplier;
+  inventory.push({ type, hover: false, mutation, income });
+  incomePerSecond += income;
+  markChange();
+  saveGame();
+  const mutLabel = mutation ? ` [${MUTATIONS[mutation].label}]` : "";
+  notify(`Admin added ${CHARACTER_NAMES[type] || type}${mutLabel} to inventory`, mutation === "rainbow" ? "#ff88ff" : mutation === "diamond" ? "#a8f4ff" : mutation === "gold" ? "#ffd45a" : getRarityStyle(type).glow);
+});
+
+adminResetBtn.addEventListener("click", () => {
+  if (!confirm("Reset all progress? This cannot be undone.")) return;
+  localStorage.removeItem(SAVE_KEY);
+  money = 100; inventory = []; incomePerSecond = 0; runwayChars = []; luckMultiplier = 1;
+  markChange();
+  notify("Save reset.", "#ff5252");
+  adminPanel.classList.remove("visible");
+});
+    </script>
+
+  </body>
+</html>
